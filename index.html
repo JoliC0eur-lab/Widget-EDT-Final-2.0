@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mini EDT 🌸</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+html, body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    background:transparent;
+    font-family:'Nunito', sans-serif;
+}
+
+/* Widget */
+.widget-edt{
+    width:100%;
+    height:100%;
+    background:linear-gradient(135deg,#f6e9f7,#fde8ef);
+    border-radius:22px;
+    padding:10px;
+    box-sizing:border-box;
+}
+
+/* Scroll interne */
+.table-wrapper{
+    width:100%;
+    height:100%;
+    overflow:auto;
+}
+
+/* Tableau */
+table{
+    border-collapse:collapse;
+    width:100%;
+    font-size:11px;
+}
+
+/* En-têtes */
+th{
+    position:sticky;
+    top:0;
+    background:#ffe1ec;
+    color:#7a3e55;
+    padding:6px;
+    z-index:2;
+}
+
+/* Heures */
+.hour{
+    position:sticky;
+    left:0;
+    background:#f8f0f6;
+    color:#7a3e55;
+    text-align:center;
+    width:38px;
+    z-index:1;
+}
+
+/* Cellules */
+td{
+    border:1px solid #edd3df;
+    height:28px;
+    min-width:60px;
+    padding:2px;
+    text-align:center;
+    background:#fffafc;
+}
+
+td[contenteditable]{
+    outline:none;
+    cursor:text;
+}
+
+/* Palette */
+.palette{
+    position:fixed;
+    display:none;
+    background:#ffffff;
+    border-radius:14px;
+    padding:6px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.15);
+    gap:6px;
+    z-index:999;
+}
+
+.color{
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    cursor:pointer;
+}
+
+/* Couleurs pastel */
+.c1{background:#ffd6e0;}
+.c2{background:#ffe7b3;}
+.c3{background:#d7f5e9;}
+.c4{background:#dbe9ff;}
+.c5{background:#ede1ff;}
+.c6{background:#ffdede;}
+</style>
+</head>
+<body>
+
+<div class="widget-edt">
+    <div class="table-wrapper">
+        <table id="edt">
+            <tr>
+                <th>H</th>
+                <th>L</th><th>M</th><th>Me</th>
+                <th>J</th><th>V</th><th>S</th><th>D</th>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- Palette -->
+<div class="palette" id="palette">
+    <div class="color c1"></div>
+    <div class="color c2"></div>
+    <div class="color c3"></div>
+    <div class="color c4"></div>
+    <div class="color c5"></div>
+    <div class="color c6"></div>
+</div>
+
+<script>
+const table = document.getElementById("edt");
+const palette = document.getElementById("palette");
+let activeCell = null;
+
+/* Création du tableau */
+for(let h=5; h<=23; h++){
+    const row = document.createElement("tr");
+
+    const hour = document.createElement("td");
+    hour.textContent = h;
+    hour.className = "hour";
+    row.appendChild(hour);
+
+    for(let d=0; d<7; d++){
+        const cell = document.createElement("td");
+        cell.contentEditable = true;
+
+        const key = `edt-${h}-${d}`;
+        const saved = JSON.parse(localStorage.getItem(key)) || {};
+        cell.textContent = saved.text || "";
+        cell.style.backgroundColor = saved.color || "#fffafc";
+
+        cell.addEventListener("click", (e)=>{
+            activeCell = cell;
+            showPalette(e);
+        });
+
+        cell.addEventListener("input", ()=>{
+            saveCell(cell, key);
+        });
+
+        row.appendChild(cell);
+    }
+    table.appendChild(row);
+}
+
+/* Sauvegarde */
+function saveCell(cell, key){
+    localStorage.setItem(key, JSON.stringify({
+        text: cell.textContent,
+        color: cell.style.backgroundColor
+    }));
+}
+
+/* Affichage palette */
+function showPalette(e){
+    const rect = e.target.getBoundingClientRect();
+    const paletteHeight = palette.offsetHeight || 40;
+
+    palette.style.left = rect.left + "px";
+    palette.style.top =
+        rect.top > paletteHeight + 10
+        ? (rect.top - paletteHeight - 6) + "px"
+        : (rect.bottom + 6) + "px";
+
+    palette.style.display = "flex";
+}
+
+/* Choix couleur */
+document.querySelectorAll(".color").forEach(c=>{
+    c.addEventListener("click",()=>{
+        if(!activeCell) return;
+
+        const color = getComputedStyle(c).backgroundColor;
+        activeCell.style.backgroundColor = color;
+
+        const hour = activeCell.parentElement.cells[0].textContent;
+        const day = activeCell.cellIndex - 1;
+        saveCell(activeCell, `edt-${hour}-${day}`);
+
+        palette.style.display="none";
+    });
+});
+
+/* Cacher palette */
+document.addEventListener("click",e=>{
+    if(!palette.contains(e.target) && !e.target.closest("td")){
+        palette.style.display="none";
+    }
+});
+</script>
+
+</body>
+</html>
